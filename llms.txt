@@ -1,0 +1,10 @@
+# AITB-Bench
+> Assurance Instrument Test Bench: tests the tools that issue verdicts. A checker that cannot go red proves nothing.
+
+## Use it
+- Run the demo and selftest from the README; the selftest must be able to fail.
+- Verdicts: PASS, FAIL, INCONCLUSIVE. Missing evidence is not a pass.
+
+## Related
+- Open review bench: https://github.com/SynomosAI/open-review-bench
+- uibc-core: https://github.com/zhaoxinghua09-cell/uibc-core
