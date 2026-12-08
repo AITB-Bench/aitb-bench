@@ -11,7 +11,10 @@
   python tools/run_negative_vectors.py            # 默认读 vectors/size_binding_negative.json
   python tools/run_negative_vectors.py <文件>      # 或指定路径
 
-退出码：0 全拒（PASS）／1 有被接受（FAIL）／2 输入不可读。
+退出码：0 双向通过（PASS）／1 有错判（FAIL）／2 输入不可读／3 只跑了单向（PARTIAL）
+
+双向：同目录下若有 size_binding_positive.json，则同时跑"应过"一侧。只跑应拒一侧抓不住
+"把什么都拒掉"的实现（draft-zhang-audit-record-limits-00 §6 要求每条要求都有应拒与应过的一对）。
 
 注意（适用范围）：
   本判据只回答"这个归约器认不认这个尺寸"。它不判断该尺寸是否被上游日志承诺过，
@@ -72,7 +75,7 @@ def positive_path(vf):
 def main():
     vf = find_vectors(sys.argv)
     if not vf or not os.path.exists(vf):
-        print("找不到向量文件（试过：" + "; ".join(CANDIDATES) + "）")
+        print("no vector file found (tried: " + "; ".join(CANDIDATES) + ")")
         return 2
     doc = json.load(open(vf, encoding="utf-8"))
     vs = doc["vectors"]
@@ -87,7 +90,7 @@ def main():
             accepted_ids.append(v["id"])
     print(f"\nrejected {len(vs) - len(accepted_ids)}/{len(vs)}  accepted {len(accepted_ids)}/{len(vs)}")
     if accepted_ids:
-        print("被接受（说明该实现把声明尺寸当可信输入）：" + ", ".join(accepted_ids))
+        print("ACCEPTED though it should be rejected: " + ", ".join(accepted_ids))
 
     # 判别对的另一侧：同一批回执在真值下必须被接受。
     # 只拒不收和只收不拒的实现同样是坏的（draft-zhang-audit-record-limits-00 §6）。
@@ -109,18 +112,19 @@ def main():
 
     print()
     if not pf:
-        print("NOTE: 没有正向向量文件，本跑只覆盖单向（抓得住全接受，抓不住全拒绝）。")
+        print("NOTE: no accepting-vector file beside the rejecting one; this run is one-directional "
+              "(it catches a verifier that accepts everything, not one that rejects everything).")
     if accepted_ids or refused_ids:
         if accepted_ids:
-            print("FAIL 侧：应拒的被接受 →", ", ".join(accepted_ids))
+            print("FAIL: should have been rejected, was accepted ->", ", ".join(accepted_ids))
         if refused_ids:
-            print("FAIL 侧：应过的被拒 →", ", ".join(refused_ids))
+            print("FAIL: should have been accepted, was rejected ->", ", ".join(refused_ids))
         print("VERDICT: FAIL")
         return 1
     if not pf:
-        print("VERDICT: PARTIAL（单向；不当作通过）")
+        print("VERDICT: PARTIAL (one-directional; not a pass)")
         return 3
-    print("VERDICT: PASS（双向：应拒的拒了，应过的过了）")
+    print("VERDICT: PASS (both directions: rejecting vectors rejected, accepting vectors accepted)")
     return 0
 
 
