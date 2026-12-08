@@ -169,7 +169,12 @@ not on a single constant. Three receipts measured on 2026-12-08:
 **The upper bound is not "the next power of two" as a law.** That is only a ceiling; whether a
 receipt reaches it depends on how far its path can carry the reduction. The same 10 vectors were
 also run through `golang.org/x/mod/sumdb/tlog.CheckRecord` (a second implementation, different
-author and language): rejected 10/10. Both readings are reproducible from this repository.
+author and language): rejected 10/10. The Go side is shipped as source in
+`interop/go_recordcheck/`, so you can rebuild it rather than take a binary's word for it:
+
+```
+python tools/cross_check_two_impls.py     # prints A/B per vector, must say AGREE (or SKIP if no go)
+```
 
 Scope, stated on purpose: these vectors test whether a verifier treats the declared size as
 trusted input. They do not test signature validity, log inclusion policy, or whether the log ever
