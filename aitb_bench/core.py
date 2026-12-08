@@ -444,6 +444,12 @@ def execute(preset, offline=False, strict=False):
               f"blocked=0, negctl_violations=0)")
     else:
         print(f"VERDICT: FAIL (fail_real={fail_real})")
+    # 汇总判定必须说明它覆盖什么、不覆盖什么（draft-zhang-audit-record-limits-00 §6 第 1 条 MUST）。
+    # 不写这句时，一个 PASS 会被读成"这些记录是真的"，而本台子只判字节与判定。
+    covered = ", ".join(sorted({v.get("type", "?") for v in verdicts}))
+    print(f"COVERAGE: checked {covered}")
+    print("NOT-COVERED: whether the recorded content is true; who signed (authorship not resolved); "
+          "when external state was read")
     return 0 if ok else 1, rdir
 
 
