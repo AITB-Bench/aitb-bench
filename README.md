@@ -28,7 +28,7 @@ non-zero when anything is absent.
 ```
 aitb list                # available presets
 aitb demo                # 3 checks, zero local paths, zero network: see a green
-aitb selftest            # the bench must be able to go red — this proves it (exit 1)
+aitb selftest            # 4 checks, 3 of them negative controls: prints EXPECTED-RED, exits 0
 aitb demo --strict       # SKIP / BLOCKED also count as not-passed (T2: absence reaches the exit code)
 ```
 
@@ -103,10 +103,13 @@ A preset is JSON; checks live in data, not code:
 
 - `expect` is a substring assertion, not fuzzy matching. No `expect` → exit code decides.
 - `expect_status: "FAIL"` asserts that this check **must** fail. It is how a negative control is
-  written into the record — and it makes the run red on purpose, which is exactly what `selftest`
-  does. It is not an "expected failure counts as pass" mechanism; if you want a green run, do not
-  put negative controls in it. Such checks are labelled `[NEG-CTRL]` in the console and `负控` in
+  written into the record. Such checks are labelled `[NEG-CTRL]` in the console and `负控` in
   `report.md` / `snapshot.html`, so a reviewer can tell "designed to be red" from "broke".
+  A red-as-designed check does **not** make the run fail: the run prints
+  `EXPECTED-RED: N 条负控按设计变红` and the verdict is computed from real failures only.
+  What turns the run red is a negative control that **fails to go red** (`negctl_violations > 0`) —
+  a control that cannot fail is not a control. Before 2026-12-08 these two were conflated, which
+  made `selftest` structurally unable to exit 0; the fix is `fail_real` in `aitb_bench/core.py`.
 - `files` checks default to `min_size: 1`, so a zero-byte file never passes; write `min_size: 0`
   when an empty file is the point (`.gitkeep`), and a larger number when the file must carry content.
 - `needs_network: true` marks online checks; `--offline` turns them into SKIP.
@@ -141,3 +144,41 @@ AITB keeps two independent implementations of the reference verifier. They are n
 That disagreement is the instrument. A second implementation that shares code with the reference measures nothing; one that is asked to agree has been turned into a test of its author. So the two move separately, and `tools/oracle_check.py` records where they reach different checks by rule instead of forcing them to match.
 
 Measured 2026-11-27: of 17 checks the hostile corpus exercises, the second implementation reaches 9 by rule (S1,S2,S3,S4,S5,S6,S7,S8,S12) and cannot reach 8 (S10,S11,S13,S14,S15,S16,S17,S18). The list is published, not tolerated.
+
+## Negative vectors: a claim about signed tree size that you can refute
+
+`vectors/size_binding_negative.json` holds 10 vectors built from real RFC 9942 inclusion receipts
+whose **declared tree size has been altered** (doubled, halved, below the leaf index, or inflated
+to the next power of two). None of them forges a leaf or a root; only the declared size changes.
+
+```
+python tools/run_negative_vectors.py        # exits 0 if all 10 are rejected, 1 if any is accepted
+```
+
+Why it matters: an inclusion receipt signs the leaf and the root, not the tree size. So the same
+receipt can still verify under a different declared size — the size is a *declaration*, not a
+commitment. How much room a receipt leaves depends on its own path length and index alignment,
+not on a single constant. Three receipts measured on 2026-12-08:
+
+| leaf index | true size | path length | largest accepted declared size | headroom |
+|---|---|---|---|---|
+| 1,000 | 4,163,431 | 22 | 4,194,304 | +0.74% |
+| 1,957,644,045 | 4,159,096,707 | 32 | 4,294,967,296 | +3.27% |
+| 4,037,192,312 | 4,159,096,719 | 31 | 4,160,749,568 | +0.04% |
+
+**The upper bound is not "the next power of two" as a law.** That is only a ceiling; whether a
+receipt reaches it depends on how far its path can carry the reduction. The same 10 vectors were
+also run through `golang.org/x/mod/sumdb/tlog.CheckRecord` (a second implementation, different
+author and language): rejected 10/10. Both readings are reproducible from this repository.
+
+Scope, stated on purpose: these vectors test whether a verifier treats the declared size as
+trusted input. They do not test signature validity, log inclusion policy, or whether the log ever
+committed to that size.
+
+## Presets in this repository
+
+Four presets ship here — `demo`, `selftest`, `w3c-aiam`, `w3c-aiam-review`. The working tree used to
+develop this bench carries ~48 presets for internal lines of work; they are **not** published, because
+a preset that depends on unpublished inputs is not reproducible by anyone else. Published presets are
+the ones that run with zero local paths and zero private data. If you want one of the others, ask in
+an issue and it will be reduced to something a stranger can run.

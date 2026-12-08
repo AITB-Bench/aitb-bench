@@ -426,11 +426,24 @@ def execute(preset, offline=False, strict=False):
 
     print(f"\n{counts}  ->  {rdir}")
     # P0 修正（FC-015）：BLOCKED 是"没判定"，不是"通过"。旧版只看 FAIL==0，N05/N10 因此 rc=0。
-    ok = (counts["FAIL"] == 0 and counts["BLOCKED"] == 0
+    # 负控（expect_status: FAIL）按设计变红，它的 FAIL 不是缺陷。旧版把这类 FAIL 也计入
+    # counts["FAIL"]，于是任何含负控的 preset（含 selftest）结构上永远无法判绿——
+    # 判定与"这台子能不能变红"互相锁死。现在分开：只看真实失败。
+    fail_real = sum(1 for v in verdicts
+                    if v["status"] == "FAIL" and not v.get("negative_control"))
+    fail_expected = counts["FAIL"] - fail_real
+    if fail_expected:
+        print(f"EXPECTED-RED: {fail_expected} 条负控按设计变红（证明台子能变红，不计入失败）")
+    ok = (fail_real == 0 and counts["BLOCKED"] == 0
           and neg_violations == 0 and (not strict or counts["SKIP"] == 0))
-    if not ok and counts["FAIL"] == 0:
+    if not ok and fail_real == 0:
         print(f"NOT-GREEN: blocked={counts['BLOCKED']} negctl_violations={neg_violations} "
               f"skip={counts['SKIP']} → 未判定/负控失效不得当通过")
+    if ok:
+        print(f"VERDICT: PASS (fail_real=0, fail_expected={fail_expected}, "
+              f"blocked=0, negctl_violations=0)")
+    else:
+        print(f"VERDICT: FAIL (fail_real={fail_real})")
     return 0 if ok else 1, rdir
 
 
