@@ -166,8 +166,8 @@ not on a single constant. Three receipts measured on 2026-12-08:
 | 1,957,644,045 | 4,159,096,707 | 32 | 4,294,967,296 | +3.27% |
 | 4,037,192,312 | 4,159,096,719 | 31 | 4,160,749,568 | +0.04% |
 
-**The upper bound is not "the next power of two" as a law.** That is only a ceiling; whether a
-receipt reaches it depends on how far its path can carry the reduction. The same 10 vectors were
+**The upper bound is a ceiling, not a law.** The next power of two is the maximum a receipt can
+reach; whether a given receipt reaches it depends on how far its path can carry the reduction. The same 10 vectors were
 also run through `golang.org/x/mod/sumdb/tlog.CheckRecord` (a second implementation, different
 author and language): rejected 10/10. The Go side is shipped as source in
 `interop/go_recordcheck/`, so you can rebuild it rather than take a binary's word for it:
