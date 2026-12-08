@@ -6,7 +6,7 @@
   → 人读报告(report.md) + 可视化(snapshot.html) → 退出码非零即失败。
 零依赖、纯标准库、不联网除显式 http 检查。
 """
-import argparse, getpass, hashlib, hmac, html, json, os, platform, shutil, subprocess, sys, time
+import argparse, getpass, hashlib, hmac, html, json, os, platform, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 # Windows 控制台默认 cp936/cp1252，打印中文会 UnicodeEncodeError（GitHub Actions windows runner 实测触发）。
@@ -323,6 +323,28 @@ def _executor():
     return ident
 
 
+def _external_state(spec):
+    """这一条检查读了哪个外部状态。@6#5 要求：结果须能说出它依赖的外部状态。
+
+    只写"读了什么"，不写"读到了什么"——后者是 evidence 的事。
+    """
+    t = spec.get("type")
+    if t == "http":
+        u = spec.get("url") or ""
+        return "network:" + re.sub(r"[?#].*$", "", u)[:120]
+    if t == "files":
+        # 真实字段是 base + paths[].path，早期写成 spec["path"] 会得到一个空的 "filesystem:"——
+        # 那等于声称"读了文件系统"却不说读了哪个，比不写更糟。
+        base = spec.get("base") or "."
+        items = [str(p.get("path", "")) for p in (spec.get("paths") or [])]
+        return ("filesystem:" + base + "/" + ",".join(items))[:160]
+    if t == "cmd":
+        return "process:" + str(spec.get("cmd", ""))[:120]
+    if t == "pyver":
+        return "interpreters:host"
+    return "unknown:" + str(t)
+
+
 def execute(preset, offline=False, strict=False):
     run_id = time.strftime("%Y%m%dT%H%M%S")
     rdir = RUNS / f"{run_id}_{preset['name']}"
@@ -380,7 +402,10 @@ def execute(preset, offline=False, strict=False):
         # want == PASS 时，SKIP / BLOCKED 保持原状：没测到不是测得失败，但会阻止判绿（见 ok 计算）
         verdicts.append({"id": spec["id"], "type": spec["type"], "status": status,
                          "why": why, "evidence": evidence, "ms": ms or int((time.time() - t0) * 1000),
-                         "negative_control": neg, "negctl_violation": negctl_violation})
+                         "negative_control": neg, "negctl_violation": negctl_violation,
+                         # @6#5：每条都要能说出依赖的外部状态与读取时刻
+                         "external_state": _external_state(spec),
+                         "read_at": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0))})
         _p(f"[{status:<7}]{'[NEG-CTRL]' if neg else '          '} {spec['id']:<38} {why}")
 
     counts = {k: sum(1 for v in verdicts if v["status"] == k) for k in VERDICTS}
@@ -426,11 +451,33 @@ def execute(preset, offline=False, strict=False):
 
     print(f"\n{counts}  ->  {rdir}")
     # P0 修正（FC-015）：BLOCKED 是"没判定"，不是"通过"。旧版只看 FAIL==0，N05/N10 因此 rc=0。
-    ok = (counts["FAIL"] == 0 and counts["BLOCKED"] == 0
+    # 负控（expect_status: FAIL）按设计变红，它的 FAIL 不是缺陷。旧版把这类 FAIL 也计入
+    # counts["FAIL"]，于是任何含负控的 preset（含 selftest）结构上永远无法判绿——
+    # 判定与"这台子能不能变红"互相锁死。现在分开：只看真实失败。
+    fail_real = sum(1 for v in verdicts
+                    if v["status"] == "FAIL" and not v.get("negative_control"))
+    fail_expected = counts["FAIL"] - fail_real
+    if fail_expected:
+        print(f"EXPECTED-RED: {fail_expected} 条负控按设计变红（证明台子能变红，不计入失败）")
+    ok = (fail_real == 0 and counts["BLOCKED"] == 0
           and neg_violations == 0 and (not strict or counts["SKIP"] == 0))
-    if not ok and counts["FAIL"] == 0:
+    if not ok and fail_real == 0:
         print(f"NOT-GREEN: blocked={counts['BLOCKED']} negctl_violations={neg_violations} "
               f"skip={counts['SKIP']} → 未判定/负控失效不得当通过")
+    if ok:
+        print(f"VERDICT: PASS (fail_real=0, fail_expected={fail_expected}, "
+              f"blocked=0, negctl_violations=0)")
+    else:
+        print(f"VERDICT: FAIL (fail_real={fail_real})")
+    # 汇总判定必须说明它覆盖什么、不覆盖什么（draft-zhang-audit-record-limits-00 §6 第 1 条 MUST）。
+    # 不写这句时，一个 PASS 会被读成"这些记录是真的"，而本台子只判字节与判定。
+    covered = ", ".join(sorted({v.get("type", "?") for v in verdicts}))
+    print(f"COVERAGE: checked {covered}")
+    print("NOT-COVERED: whether the recorded content is true; who signed (authorship not resolved); "
+          "when external state was read")
+    # @6#6：不得把"检查过记录"读成"记录内容为真"。这句由判定路径自己打，不靠 README 承诺。
+    print("NOT-A-TRUTH-CLAIM: any PASS above says the checked bytes and outcomes are as declared; "
+          "it says nothing about whether the recorded content is true.")
     return 0 if ok else 1, rdir
 
 

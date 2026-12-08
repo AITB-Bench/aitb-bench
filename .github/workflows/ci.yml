@@ -27,14 +27,41 @@ jobs:
       - name: Demo must be green
         run: aitb demo
 
-      - name: Selftest must be red (exit 1) — negative controls survive the same runner
+      - name: Selftest must be green, and must print EXPECTED-RED
         shell: bash
         run: |
           set +e
-          aitb selftest
-          rc=$?
+          aitb selftest 2>&1 | tee selftest.log
+          rc=${PIPESTATUS[0]}
           echo "selftest exit code: $rc"
+          grep -q "EXPECTED-RED" selftest.log || { echo "no EXPECTED-RED line: the negative controls did not go red"; exit 1; }
+          test "$rc" -eq 0
+
+      - name: A negative control that cannot fail must turn the run red
+        shell: bash
+        run: |
+          # 反回归：把一条负控改成查一个确实存在的文件，于是它必然变绿（负控失效）。
+          # 此时退出码必须非零，否则台子就再也证明不了自己会红。
+          python tools/make_broken_control_preset.py ci_presets
+          set +e
+          AITB_PRESETS="$PWD/ci_presets" aitb selftest_broken_control 2>&1 | tee broken.log
+          rc=${PIPESTATUS[0]}
+          echo "broken-control exit code: $rc"
+          grep -q "negctl_violations=1" broken.log || { echo "the violation was not recorded"; exit 1; }
           test "$rc" -eq 1
+
+      - name: Negative vectors are rejected
+        run: python tools/run_negative_vectors.py
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+
+      - name: Two implementations agree on the negative vectors
+        run: python tools/cross_check_two_impls.py
+        env:
+          GOSUMDB: "off"
+          GOFLAGS: "-mod=mod"
 
       - name: Presets are listed
         run: aitb list

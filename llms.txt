@@ -1,10 +1,62 @@
-# AITB-Bench
-> Assurance Instrument Test Bench: tests the tools that issue verdicts. A checker that cannot go red proves nothing.
+# Assurance Instrument Test Bench (AITB)
 
-## Use it
-- Run the demo and selftest from the README; the selftest must be able to fail.
-- Verdicts: PASS, FAIL, INCONCLUSIVE. Missing evidence is not a pass.
+> A test bench that tests verifiers, not evidence. It takes a verifier someone else already trusts and asks whether its verdict survives one flipped input. Readings come from third-party transparency logs and are reproducible with the shipped commands.
 
-## Related
+## What it is
+
+- Name: Assurance Instrument Test Bench (AITB). Abbreviation: AITB.
+- Repository: https://github.com/AITB-Bench/aitb-bench
+- Language: Python (CLI `aitb`), with an independent Go oracle for cross-checking.
+- Scope: conformance and negative testing of verification instruments - receipt verifiers, monitors, log consistency checkers. Not a log, not a signing tool, not an attestation producer.
+
+## Verdicts
+
+Four states, counted separately: `PASS`, `FAIL`, `SKIP`, `BLOCKED`. Only `PASS` and `FAIL` mean a check ran. A run is green only when no real `FAIL` occurred **and** `BLOCKED` is zero (`SKIP` zero under `--strict`): a check that did not run is not a pass.
+
+Every run also prints three lines that scope the verdict:
+
+```
+COVERAGE: checked cmd, files
+NOT-COVERED: whether the recorded content is true; who signed (authorship not resolved); when external state was read
+NOT-A-TRUTH-CLAIM: any PASS above says the checked bytes and outcomes are as declared; it says nothing about whether the recorded content is true.
+```
+
+## Run it
+
+```
+pip install "git+https://github.com/AITB-Bench/aitb-bench.git"
+aitb demo        # 3 checks, no local paths, no network: PASS 3 / FAIL 0, exit 0
+aitb selftest    # on `main` today this exits 1; see the note below
+```
+
+**Known defect on `main` (open PR #10):** `selftest` cannot exit 0, because the negative controls' `FAIL` is counted as a real failure. The README used to explain the exit 1 as intentional; that explanation is part of the defect. PR #10 fixes it so `selftest` prints `EXPECTED-RED` and exits 0, and adds a CI check that a negative control which *cannot* fail still turns the run red. Until that merges, `selftest` exiting 1 on `main` is a bug, not a feature.
+
+The negative-vector suite, its runner, the Go second implementation and the A/B comparison tool are in PR #10, not yet on `main`.
+
+## Key readings (2026-12-08)
+
+- RFC 9942 inclusion receipts do not authenticate tree size. A receipt can verify under a declared size other than the true one; how much room it leaves depends on its own path length and index alignment - measured +0.74%, +3.27% and +0.04% on three production receipts. The next power of two is a ceiling, not a law (an earlier version of this file asserted "exactly 2^32, 11/11"; that is withdrawn).
+- Vectors run in both directions: 10 must be rejected, 3 must be accepted (the same receipts at their true size). A verifier that accepts everything and one that rejects everything both fail. Current reading: 10/10 rejected and 3/3 accepted, identical under this repo's reducer and under `golang.org/x/mod/sumdb/tlog` - 13/13 agreement, no case without a result.
+- Go oracle (`golang.org/x/mod/sumdb/tlog`) agrees 44/44 on inclusion proofs and passes 1501/1501 self-test cases.
+
+## Conformance to an external spec
+
+`SPEC-CONFORMANCE.md` records this repo against the six requirements of `draft-zhang-audit-record-limits-00` section 6: **4 met, 2 not met**. The two not met are the ones this repository has least excuse for, since its subject is a field outside the signature: verdicts still do not report unauthenticated fields, and authorship is not reported at all. Both are described there rather than left as an implied pass.
+
+## What it does not claim
+
+- It does not certify anyone's product.
+- It does not replace a log's monitor or a witness.
+- It does not assert that any specific entry was forged.
+
+## Disagree
+
+Three ways: show the bound fails on another log; show a conforming verifier is required to reject the inflated size; or run the vectors against your implementation and send the output, failures included.
+
+## Links
+
+- Spec: https://github.com/UIBC/spec
+- Vectors: https://github.com/UIBC/vectors
+- Bench: https://github.com/UIBC/uibc-bench
+- Record schema: https://github.com/UIBC/uibc-core
 - Open review bench: https://github.com/SynomosAI/open-review-bench
-- uibc-core: https://github.com/zhaoxinghua09-cell/uibc-core
