@@ -6,7 +6,7 @@
   → 人读报告(report.md) + 可视化(snapshot.html) → 退出码非零即失败。
 零依赖、纯标准库、不联网除显式 http 检查。
 """
-import argparse, getpass, hashlib, hmac, html, json, os, platform, shutil, subprocess, sys, time
+import argparse, getpass, hashlib, hmac, html, json, os, platform, re, shutil, subprocess, sys, time
 from pathlib import Path
 
 # Windows 控制台默认 cp936/cp1252，打印中文会 UnicodeEncodeError（GitHub Actions windows runner 实测触发）。
@@ -323,6 +323,28 @@ def _executor():
     return ident
 
 
+def _external_state(spec):
+    """这一条检查读了哪个外部状态。@6#5 要求：结果须能说出它依赖的外部状态。
+
+    只写"读了什么"，不写"读到了什么"——后者是 evidence 的事。
+    """
+    t = spec.get("type")
+    if t == "http":
+        u = spec.get("url") or ""
+        return "network:" + re.sub(r"[?#].*$", "", u)[:120]
+    if t == "files":
+        # 真实字段是 base + paths[].path，早期写成 spec["path"] 会得到一个空的 "filesystem:"——
+        # 那等于声称"读了文件系统"却不说读了哪个，比不写更糟。
+        base = spec.get("base") or "."
+        items = [str(p.get("path", "")) for p in (spec.get("paths") or [])]
+        return ("filesystem:" + base + "/" + ",".join(items))[:160]
+    if t == "cmd":
+        return "process:" + str(spec.get("cmd", ""))[:120]
+    if t == "pyver":
+        return "interpreters:host"
+    return "unknown:" + str(t)
+
+
 def execute(preset, offline=False, strict=False):
     run_id = time.strftime("%Y%m%dT%H%M%S")
     rdir = RUNS / f"{run_id}_{preset['name']}"
@@ -380,7 +402,10 @@ def execute(preset, offline=False, strict=False):
         # want == PASS 时，SKIP / BLOCKED 保持原状：没测到不是测得失败，但会阻止判绿（见 ok 计算）
         verdicts.append({"id": spec["id"], "type": spec["type"], "status": status,
                          "why": why, "evidence": evidence, "ms": ms or int((time.time() - t0) * 1000),
-                         "negative_control": neg, "negctl_violation": negctl_violation})
+                         "negative_control": neg, "negctl_violation": negctl_violation,
+                         # @6#5：每条都要能说出依赖的外部状态与读取时刻
+                         "external_state": _external_state(spec),
+                         "read_at": time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(t0))})
         _p(f"[{status:<7}]{'[NEG-CTRL]' if neg else '          '} {spec['id']:<38} {why}")
 
     counts = {k: sum(1 for v in verdicts if v["status"] == k) for k in VERDICTS}
@@ -450,6 +475,9 @@ def execute(preset, offline=False, strict=False):
     print(f"COVERAGE: checked {covered}")
     print("NOT-COVERED: whether the recorded content is true; who signed (authorship not resolved); "
           "when external state was read")
+    # @6#6：不得把"检查过记录"读成"记录内容为真"。这句由判定路径自己打，不靠 README 承诺。
+    print("NOT-A-TRUTH-CLAIM: any PASS above says the checked bytes and outcomes are as declared; "
+          "it says nothing about whether the recorded content is true.")
     return 0 if ok else 1, rdir
 
 
