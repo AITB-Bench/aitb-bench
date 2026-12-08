@@ -63,6 +63,12 @@ def find_vectors(argv):
     return None
 
 
+def positive_path(vf):
+    """同目录下的应过一侧。缺了不报错，但要明说"只跑了单向"，不算通过。"""
+    cand = os.path.join(os.path.dirname(vf), "size_binding_positive.json")
+    return cand if os.path.exists(cand) else None
+
+
 def main():
     vf = find_vectors(sys.argv)
     if not vf or not os.path.exists(vf):
@@ -82,8 +88,40 @@ def main():
     print(f"\nrejected {len(vs) - len(accepted_ids)}/{len(vs)}  accepted {len(accepted_ids)}/{len(vs)}")
     if accepted_ids:
         print("被接受（说明该实现把声明尺寸当可信输入）：" + ", ".join(accepted_ids))
-    print("VERDICT:", "PASS" if not accepted_ids else "FAIL")
-    return 0 if not accepted_ids else 1
+
+    # 判别对的另一侧：同一批回执在真值下必须被接受。
+    # 只拒不收和只收不拒的实现同样是坏的（draft-zhang-audit-record-limits-00 §6）。
+    pf = positive_path(vf)
+    refused_ids, n_pos = [], 0
+    if pf:
+        pdoc = json.load(open(pf, encoding="utf-8"))
+        print()
+        for v in pdoc["vectors"]:
+            n_pos += 1
+            got = reduce_proof(bytes.fromhex(v["leaf_hash"]), v["leaf_index"],
+                               v["claimed_size"], [bytes.fromhex(x) for x in v["audit_path"]])
+            ok = got is not None and got.hex() == v["root"]
+            print(f"{v['id']:<52} claimed={v['claimed_size']:>13,} "
+                  f"{'accepted(ok)' if ok else 'REJECTED(bad)'}")
+            if not ok:
+                refused_ids.append(v["id"])
+        print(f"\npositive side: accepted {n_pos - len(refused_ids)}/{n_pos}")
+
+    print()
+    if not pf:
+        print("NOTE: 没有正向向量文件，本跑只覆盖单向（抓得住全接受，抓不住全拒绝）。")
+    if accepted_ids or refused_ids:
+        if accepted_ids:
+            print("FAIL 侧：应拒的被接受 →", ", ".join(accepted_ids))
+        if refused_ids:
+            print("FAIL 侧：应过的被拒 →", ", ".join(refused_ids))
+        print("VERDICT: FAIL")
+        return 1
+    if not pf:
+        print("VERDICT: PARTIAL（单向；不当作通过）")
+        return 3
+    print("VERDICT: PASS（双向：应拒的拒了，应过的过了）")
+    return 0
 
 
 if __name__ == "__main__":
