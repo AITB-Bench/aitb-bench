@@ -1,0 +1,23 @@
+{
+ "name": "uibc",
+ "title": "UIBC · 一致性语料与对抗用例（vectors → 实现）",
+ "profile": "full",
+ "notes": "把 UIBC 的一致性台接进 AITB，使三台之间有一条真实的传动带：语料矩阵、冻结夹具、对抗用例三件必须同时绿，缺一件就红。路径走 ${UIBC_VECTORS}（清仓：UIBC/vectors）与 ${UIBC_CORE}（清仓：UIBC/uibc-core），可在 config.local.json 或同名环境变量里给。本 preset 不含任何本机绝对路径。",
+ "checks": [
+  {"id": "uibc.vectors-matrix", "type": "cmd",
+   "cwd": "${UIBC_VECTORS}",
+   "cmd": "python tools/run_vectors.py", "expect": "MATRIX GATE OK", "timeout": 300},
+
+  {"id": "uibc.fixtures-frozen", "type": "cmd",
+   "cwd": "${UIBC_VECTORS}",
+   "cmd": "python tools/check_frozen.py", "expect": "FROZEN OK", "timeout": 300},
+
+  {"id": "uibc.adversarial", "type": "cmd",
+   "cwd": "${UIBC_VECTORS}",
+   "cmd": "python tools/run_adversarial.py", "expect": "ADVERSARIAL OK", "timeout": 900},
+
+  {"id": "uibc.core-demo", "type": "cmd",
+   "cwd": "${UIBC_CORE}",
+   "cmd": "python -m uibc_core.cli demo", "expect": "key substitution caught by pinning", "timeout": 300}
+ ]
+}
