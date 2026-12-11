@@ -1,5 +1,5 @@
 {
- "_schema": "Copy to config.local.json if you need different paths. ${VAR} placeholders in presets are resolved from here first, then from the environment. Relative values are resolved against the directory you run from.",
+ "_schema": "Copy to config.local.json if you need different paths. ${VAR} placeholders in presets are resolved from here first, then from the environment. Relative values are resolved against the directory you run from. The uibc and orb presets deliberately have no entry here: set UIBC_VECTORS, UIBC_CORE and ORB_DIR in the environment, or add them to your own config.local.json. Declaring them here with a placeholder path wins over the environment and sends the check at a directory that does not exist.",
  "vars": {
   "W3C_PKG": "./evidence/w3c-aiam",
   "STANDARD_DIR": "./evidence/standard"

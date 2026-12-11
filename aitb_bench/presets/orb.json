@@ -1,0 +1,19 @@
+{
+ "name": "orb",
+ "title": "ORB · 互操作复跑台（station 覆盖 + 自检）",
+ "profile": "full",
+ "notes": "把 ORB（open-review-bench）接进 AITB。三项各自证明一件不同的事：schema 检查文档结构，preflight 要求每份归档报告都回答 CI 问过的每一个 station，selftest 证明这套检查自己会红。路径走 ${ORB_DIR}（清仓：SynomosAI/open-review-bench）。",
+ "checks": [
+  {"id": "orb.schema", "type": "cmd",
+   "cwd": "${ORB_DIR}",
+   "cmd": "python schema_check.py", "expect": "0 problems", "timeout": 300},
+
+  {"id": "orb.station-coverage", "type": "cmd",
+   "cwd": "${ORB_DIR}",
+   "cmd": "python preflight.py --check", "expect": "0 problem(s)", "timeout": 300},
+
+  {"id": "orb.self-check", "type": "cmd",
+   "cwd": "${ORB_DIR}",
+   "cmd": "python preflight.py --selftest", "expect": "16 of 16 self-checks passed", "timeout": 300}
+ ]
+}
