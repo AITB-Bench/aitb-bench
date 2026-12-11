@@ -66,7 +66,7 @@ def build_go():
     out = os.path.join(GO_DIR, "go_recordcheck.exe" if os.name == "nt" else "go_recordcheck")
     env = dict(os.environ, GOSUMDB="off", GOFLAGS="-mod=mod")
     p = subprocess.run([go, "build", "-o", out, "."], cwd=GO_DIR, env=env,
-                       capture_output=True, text=True, timeout=600)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
     if p.returncode != 0:
         print("go build 失败：", (p.stderr or p.stdout)[-400:])
         return "BUILD_FAILED", None
