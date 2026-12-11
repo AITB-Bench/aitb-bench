@@ -36,7 +36,7 @@ def _once(slug):
     url = f"https://github.com/{slug}.git"
     try:
         r = subprocess.run(["git", "ls-remote", "--heads", url],
-                           capture_output=True, text=True, timeout=45, env=env)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=45, env=env)
     except subprocess.TimeoutExpired:
         return "UNKNOWN", "timeout"
     out = (r.stdout or "") + (r.stderr or "")
