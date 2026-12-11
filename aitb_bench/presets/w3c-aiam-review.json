@@ -24,7 +24,7 @@
   {"id": "s6.receipts", "type": "cmd",
    "cmd": "python probes\\w3c_s6_receipts.py", "expect": "S6: PASS", "timeout": 60},
 
-  {"id": "s7.link-direct", "type": "cmd",
+  {"id": "s7.link-direct", "type": "cmd", "needs_network": true,
    "cmd": "python tools\\link_direct_check.py \"${W3C_PKG}/19_链接直达清单.json\"",
    "expect": "直达且内容匹配", "timeout": 240},
 
