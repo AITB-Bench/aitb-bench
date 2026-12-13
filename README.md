@@ -187,3 +187,33 @@ develop this bench carries ~48 presets for internal lines of work; they are **no
 a preset that depends on unpublished inputs is not reproducible by anyone else. Published presets are
 the ones that run with zero local paths and zero private data. If you want one of the others, ask in
 an issue and it will be reduced to something a stranger can run.
+
+## Verifying the build provenance
+
+The SLSA provenance published with each release can be checked without trusting the publisher:
+
+```bash
+python tools/slsa-verify/verify_provenance.py \
+  --file subject.zip --repo AITB-Bench/aitb-bench --bundle attestations.json \
+  --root-cache trusted_root.json --expect-commit <40-hex> \
+  --expect-source-ref refs/heads/main
+```
+
+Standard library plus `cryptography`; no GitHub account needed. To rerun the offline controls
+against the frozen vector: `python tools/slsa-verify/selftest_negative.py` → `13 cases, 0 mismatched`.
+
+Four points are settled deliberately, following
+[slsa-framework/slsa#1697](https://github.com/slsa-framework/slsa/discussions/1697):
+
+1. **The source ref is checked separately from the commit.** A tag can point at a commit that was
+   built from a branch. In the `evidence-20261127b` release the tag points at `a017be1` while the
+   bundle asserts `refs/heads/main`, so expecting the tag ref fails on purpose. The honest claim
+   for that release is "the archive came from commit a017be1", not "the tag push triggered the
+   build".
+2. **The release timestamp is not a security boundary.** It is reported as an internal consistency
+   check (`is_security_boundary: false`), because the publisher chooses when a release is published.
+3. **A VSA is not checked.** One signed by the same workflow is the publisher attesting to itself.
+4. **Transparency-log witness cosigning is not checked.** It adds split-view resistance only, and
+   `gh attestation verify` does not require it either.
+
+Both exclusions are printed in `excluded_checks`, so a missing check is never read as a passed one.
