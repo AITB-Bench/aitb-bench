@@ -1,0 +1,41 @@
+name: external-instrument
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  external:
+    name: an outside instrument, and one that never goes red
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: python -m pip install -e .
+
+      - name: A stand-in instrument passes, and its known-bad case goes red
+        shell: bash
+        run: |
+          set +e
+          aitb external-demo 2>&1 | tee demo.log
+          rc=${PIPESTATUS[0]}
+          echo "external-demo exit code: $rc"
+          grep -q "EXPECTED-RED" demo.log || { echo "no EXPECTED-RED line: the known-bad case did not go red"; exit 1; }
+          grep -q "negctl_violations=0" demo.log || { echo "a negative control was violated"; exit 1; }
+          test "$rc" -eq 0
+
+      - name: An instrument that never goes red is refused
+        shell: bash
+        run: |
+          set +e
+          aitb external-broken 2>&1 | tee broken.log
+          rc=${PIPESTATUS[0]}
+          echo "external-broken exit code: $rc"
+          grep -q "negctl_violations=1" broken.log || { echo "the violation was not recorded"; exit 1; }
+          test "$rc" -ne 0
