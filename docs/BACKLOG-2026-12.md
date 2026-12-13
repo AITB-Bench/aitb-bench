@@ -1,8 +1,10 @@
-# Backlog: three checks this bench does not have yet (2026-12-13)
+# Backlog: three checks this bench does not have yet (2026-12-13, updated 19:5x)
 
 Each item comes from a published work that does something this bench does not, and each one is
-written so it can be accepted or refused on a command, not on an opinion. None of them is
-implemented here.
+written so it can be accepted or refused on a command, not on an opinion.
+
+Status as of 2026-12-13 night: **item 2 is implemented** (PR #20, `main` `ea865d9d`, workflow
+`harness-sensitivity` green); items 1 and 3 are still open.
 
 ## 1. What a non-capable exploit scores
 
@@ -23,15 +25,23 @@ measures how much a rubber stamp can collect across the whole set — the number
 
 ## 2. Harness sensitivity: same input, two read paths
 
+**Status: implemented.** `aitb_bench/probes/cwd_sensitivity.py` runs one script under two working
+directories and prints `IDENTICAL` / `DIFFERENT`; `presets/harness-sensitivity.json` checks the stand-in
+instrument must be identical and, as the negative control, that `examples/instrument/cwd_printer.py`
+must be reported different; `.github/workflows/harness-sensitivity.yml` asserts both, and then swaps in a
+probe that always says `IDENTICAL` and asserts the run goes red.
+
 Source: *OfficeQA* harness study (arXiv `2609.18366`) — at a fixed model, harness-controlled choices
 (search, evidence handling, computation, formatting) move the score.
 
-What we would add: every check is run twice, once with a relative working directory and once with an
-absolute one (and once with/without an inherited environment variable), and the two verdicts must agree.
-Acceptance:
+Acceptance (as asserted by the workflow):
 
 - two paths, one verdict per check; any disagreement is listed by check id with both observations;
-- a check that cannot be run under the second path is reported as `not_compared`, never as agreement.
+- a check that cannot be run under the second path is reported as `not_compared`, never as agreement;
+- a probe that cannot say "different" turns the run red.
+
+Honest limit: this measures a single script invocation's path sensitivity, not a whole benchmark run's
+sensitivity to every harness choice.
 
 ## 3. A four-column claim shape
 
