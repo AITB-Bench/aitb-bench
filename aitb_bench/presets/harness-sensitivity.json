@@ -1,0 +1,15 @@
+{
+  "name": "harness-sensitivity",
+  "title": "Harness sensitivity · the reading must not depend on where the harness stood",
+  "profile": "demo",
+  "notes": "From the OfficeQA harness study (arXiv 2609.18366): at a fixed model, harness-controlled choices move the score. This preset applies that to us: one script, two working directories, and the verdict must not change. The second check is the negative control — a script that prints its own cwd MUST be reported as different; if the probe ever calls it identical, the probe is not reading the directory at all. Paths are relative to aitb_bench/ because that is the default working directory of a cmd check.",
+  "checks": [
+    {"id": "harness.same-script-same-reading", "type": "cmd",
+     "cmd": "python probes/cwd_sensitivity.py --script ../examples/instrument/instrument.py --args \"--fixture good\"",
+     "expect": "IDENTICAL", "timeout": 120},
+
+    {"id": "harness.cwd-dependent-reading-is-caught", "type": "cmd",
+     "cmd": "python probes/cwd_sensitivity.py --script ../examples/instrument/cwd_printer.py",
+     "expect_status": "FAIL", "timeout": 120}
+  ]
+}
