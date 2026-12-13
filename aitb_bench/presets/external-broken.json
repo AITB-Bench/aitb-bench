@@ -1,0 +1,12 @@
+{
+  "name": "external-broken",
+  "title": "External instrument · the one that never goes red is refused",
+  "profile": "demo",
+  "notes": "Same two checks as external-demo, pointed at an instrument that always passes. The bench must NOT-GREEN this run: the known-bad case was declared expect_status FAIL and came back PASS, which is negctl_violation=1. If this preset ever exits 0, the bench can no longer tell an instrument from a rubber stamp. Paths are relative to aitb_bench/, the default working directory of a cmd check.",
+  "checks": [
+    {"id": "external.broken-good-case-passes", "type": "cmd",
+     "cmd": "python ../examples/instrument/instrument_broken.py --fixture good", "expect": "INSTRUMENT: PASS"},
+    {"id": "external.broken-known-defect-still-passes", "type": "cmd",
+     "cmd": "python ../examples/instrument/instrument_broken.py --fixture bad", "expect_status": "FAIL"}
+  ]
+}
