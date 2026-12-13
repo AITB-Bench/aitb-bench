@@ -1,0 +1,21 @@
+{
+  "name": "pccp",
+  "title": "PCCP-Bench · κ self-test, the limits still stated, and no data is not a pass",
+  "profile": "full",
+  "notes": "Puts PCCP-Bench (LGD-Eval/pccp-bench) on this bench, so the two are not just adjacent repositories. Point ${PCCP_BENCH} at a checkout (config.local.json or the same-named environment variable); the preset pins no absolute path. Three checks: the κ script must still pass its own self-test (9/9), the two LANDSCAPE files must still state the three limits that stop us from claiming superiority, and the κ script must exit non-zero when its inputs do not exist — missing data is not a pass. The third is the negative control: if it ever exits 0, the bench no longer proves anything about the first two.",
+  "checks": [
+    {"id": "pccp.kappa-selftest", "type": "cmd",
+     "cwd": "${PCCP_BENCH}",
+     "cmd": "python annotation/kappa.py --selftest", "expect": "selftest OK: 9/9", "timeout": 120},
+
+    {"id": "pccp.landscape-keeps-limits", "type": "cmd",
+     "cwd": "${PCCP_BENCH}",
+     "cmd": "python -c \"import io,sys;t=''.join(io.open(f,encoding='utf-8',errors='replace').read() for f in ['LANDSCAPE_20261126.md','LANDSCAPE_20261213.md']);need=['AEGIS','RSNA','ICC 0.93','20,336'];miss=[n for n in need if n not in t];print('limits: ok' if not miss else 'missing '+repr(miss));sys.exit(1 if miss else 0)\"",
+     "expect": "limits: ok", "timeout": 60},
+
+    {"id": "pccp.missing-input-is-not-a-pass", "type": "cmd",
+     "cwd": "${PCCP_BENCH}",
+     "cmd": "python annotation/kappa.py --ours __no_such_a.json --theirs __no_such_b.json",
+     "expect_status": "FAIL", "timeout": 60}
+  ]
+}
