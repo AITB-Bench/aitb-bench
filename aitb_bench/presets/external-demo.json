@@ -2,11 +2,11 @@
   "name": "external-demo",
   "title": "External instrument · a green is only green after a red",
   "profile": "demo",
-  "notes": "The smallest way to put someone else's instrument on this bench: two commands, one pass case and one known-bad case. The known-bad case is declared expect_status FAIL, so an instrument that never goes red becomes negctl_violation and the run is NOT-GREEN. Replace the two cmd lines with your own instrument; see docs/ATTACH-YOUR-INSTRUMENT.md.",
+  "notes": "The smallest way to put someone else's instrument on this bench: two commands, one pass case and one known-bad case. The known-bad case is declared expect_status FAIL, so an instrument that never goes red becomes negctl_violation and the run is NOT-GREEN. Paths are relative to aitb_bench/ because that is the default working directory of a cmd check. Replace the two cmd lines with your own instrument; see docs/ATTACH-YOUR-INSTRUMENT.md.",
   "checks": [
     {"id": "external.good-case-passes", "type": "cmd",
-     "cmd": "python examples/instrument/instrument.py --fixture good", "expect": "INSTRUMENT: PASS"},
+     "cmd": "python ../examples/instrument/instrument.py --fixture good", "expect": "INSTRUMENT: PASS"},
     {"id": "external.known-defect-turns-red", "type": "cmd",
-     "cmd": "python examples/instrument/instrument.py --fixture bad", "expect_status": "FAIL"}
+     "cmd": "python ../examples/instrument/instrument.py --fixture bad", "expect_status": "FAIL"}
   ]
 }
