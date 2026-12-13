@@ -1,0 +1,47 @@
+name: harness-sensitivity
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  sensitivity:
+    name: one script, two directories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: python -m pip install -e .
+
+      - name: The reading must not depend on the working directory
+        shell: bash
+        run: |
+          set +e
+          aitb harness-sensitivity 2>&1 | tee hs.log
+          rc=${PIPESTATUS[0]}
+          echo "harness-sensitivity exit code: $rc"
+          grep -q "IDENTICAL" hs.log || { echo "no IDENTICAL line: the probe did not compare"; exit 1; }
+          grep -q "EXPECTED-RED" hs.log || { echo "the cwd-dependent control did not go red"; exit 1; }
+          grep -q "negctl_violations=0" hs.log || { echo "a negative control was violated"; exit 1; }
+          test "$rc" -eq 0
+
+      - name: A probe that always says IDENTICAL must turn the run red
+        shell: bash
+        run: |
+          # Replace the probe with one that ignores its arguments, and keep the preset as is.
+          # The known-bad case then returns exit 0 where the preset expects FAIL -> negctl_violation.
+          cp aitb_bench/probes/cwd_sensitivity.py /tmp/probe.bak
+          printf 'import sys\nprint("IDENTICAL")\nsys.exit(0)\n' > aitb_bench/probes/cwd_sensitivity.py
+          set +e
+          aitb harness-sensitivity 2>&1 | tee broken.log
+          rc=${PIPESTATUS[0]}
+          cp /tmp/probe.bak aitb_bench/probes/cwd_sensitivity.py
+          echo "broken-probe exit code: $rc"
+          grep -q "negctl_violations=1" broken.log || { echo "the violation was not recorded"; exit 1; }
+          test "$rc" -ne 0
