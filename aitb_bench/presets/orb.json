@@ -1,8 +1,8 @@
 {
  "name": "orb",
- "title": "ORB · 互操作复跑台（station 覆盖 + 自检）",
+ "title": "ORB · 互操作复跑台（station 覆盖 + 自检 + 一个必须变红的负控）",
  "profile": "full",
- "notes": "把 ORB（open-review-bench）接进 AITB。三项各自证明一件不同的事：schema 检查文档结构，preflight 要求每份归档报告都回答 CI 问过的每一个 station，selftest 证明这套检查自己会红。路径走 ${ORB_DIR}（清仓：SynomosAI/open-review-bench）。",
+ "notes": "把 ORB（open-review-bench）接进 AITB。三项各自证明一件不同的事：schema 检查文档结构，preflight 要求每份归档报告都回答 CI 问过的每一个 station，selftest 证明这套检查自己会红。第四条是 AITB 这一侧的负控：未知参数必须被拒（非零退出）；如果它变成 PASS，说明这条预设的 expect_status 断言已经失效。路径走 ${ORB_DIR}（清仓：SynomosAI/open-review-bench），四条都不联网。self-check 断言的串**不含自检条数**：2026-12-13 实测 ORB 已从 16 条自检涨到 34 条，写死 \"16 of 16\" 的旧断言会让这条预设无故变红；条数变化不该等于失败，真正的失败由退出码判。",
  "checks": [
   {"id": "orb.schema", "type": "cmd",
    "cwd": "${ORB_DIR}",
@@ -14,6 +14,11 @@
 
   {"id": "orb.self-check", "type": "cmd",
    "cwd": "${ORB_DIR}",
-   "cmd": "python preflight.py --selftest", "expect": "16 of 16 self-checks passed", "timeout": 300}
+   "cmd": "python preflight.py --selftest", "expect": "self-checks passed", "timeout": 300},
+
+  {"id": "orb.unknown-argument-is-refused", "type": "cmd",
+   "cwd": "${ORB_DIR}",
+   "cmd": "python preflight.py --this-flag-does-not-exist",
+   "expect_status": "FAIL", "timeout": 60}
  ]
 }
