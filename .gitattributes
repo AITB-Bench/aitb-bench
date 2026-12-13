@@ -5,3 +5,6 @@ evidence/** -text
 *.py text eol=lf
 *.json text eol=lf
 *.md text eol=lf
+# slsa-verify vectors are hashed in MANIFEST.json; normalising line endings would
+# change those hashes, so keep the bytes exactly as received.
+tools/slsa-verify/vectors/** -text

@@ -1,0 +1,24 @@
+{
+  "what": "Frozen inputs for slsa-verify/selftest_negative.py",
+  "provenance": {
+    "release": "https://github.com/LGD-Eval/evaluation-protocol/releases/tag/evidence-20261127b",
+    "tag_target_commit": "a017be1c4b0a20a9aba76723262c84500b0910ec",
+    "subject_sha256": "e63b108b82032bd5f2b4e91c582ccee76391bf65d281b6d1b10006dcfc2e91f7",
+    "rekor_log_index": "4149316753",
+    "trusted_root_note": "Sigstore TUF cache as used for the 2026-11-27 run; pin it in tests by sha256"
+  },
+  "files": {
+    "evaluation-protocol.attestations.json": {
+      "sha256": "a83b014d22ab72b9c795a31c016015a4dcba9368613685ef34de2a32bf9aa0eb",
+      "bytes": 12503
+    },
+    "subject.zip": {
+      "sha256": "e63b108b82032bd5f2b4e91c582ccee76391bf65d281b6d1b10006dcfc2e91f7",
+      "bytes": 423570
+    },
+    "trusted_root.json": {
+      "sha256": "6494e21ea73fa7ee769f85f57d5a3e6a08725eae1e38c755fc3517c9e6bc0b66",
+      "bytes": 6787
+    }
+  }
+}
