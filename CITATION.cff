@@ -1,0 +1,39 @@
+cff-version: 1.2.0
+message: "If you cite this AITB snapshot, use this version DOI and the source commit. This is an artifact snapshot, not a certification or external validation."
+title: "AITB — Assurance Instrument Test Bench: main snapshot eec2fd28"
+abstract: >-
+  AITB tests the instrument used to judge — gates, checkers, judges, policy
+  files, evidence bundles and documentation promises — rather than only the
+  thing being judged. Its working rule is make it fail first: a green that
+  has never been seen red is not treated as green. The repository includes
+  the T1–T5 doctrine, preset-driven checks and hash-manifested evidence
+  bundles. This is an artifact snapshot, not peer-reviewed research, a
+  standard, a certification or evidence of external adoption.
+type: software
+authors:
+  - family-names: Zhao
+    given-names: Xinghua
+    alias: "Steven Zhao"
+    orcid: "https://orcid.org/0009-0001-0512-1237"
+    affiliation: "Independent researcher — personal regulatory-knowledge and agent-governance project"
+version: "0.1.0-main-snapshot-eec2fd28"
+date-released: 2026-12-20
+doi: "10.5281/zenodo.25455381"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25455381"
+    description: "Version DOI: AITB main snapshot eec2fd28, 2026-12-20."
+  - type: doi
+    value: "10.5281/zenodo.25455380"
+    description: "Concept DOI: the AITB artifact series."
+license: Apache-2.0
+repository-code: "https://github.com/AITB-Bench/aitb-bench"
+keywords:
+  - AITB
+  - assurance instrument test bench
+  - negative controls
+  - instrument testing
+  - assurance
+  - benchmark
+  - evaluation
+  - reproducibility
